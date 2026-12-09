@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>保本ROI计算器</title>
+<style>
+:root{
+--bg:#f4f5f3;
+--card:#ffffff;
+--card-2:#eef2ef;
+--ink:#17211c;
+--ink-2:#4b5a52;
+--ink-3:#7c8a82;
+--line:#dde3de;
+--teal:#0d6e5f;
+--teal-dark:#095548;
+--teal-soft:#e2f1ed;
+--orange:#d94f1e;
+--orange-soft:#fdeee7;
+--red:#c22e2e;
+--red-soft:#fdecec;
+--green:#147a3d;
+--green-soft:#e6f4ea;
+--amber:#9a6700;
+--amber-soft:#fdf3d7;
+--bar-cost:#5b7a6e;
+--bar-freight:#8fb0a2;
+--bar-fee:#e0a458;
+--bar-return:#d97b6c;
+--bar-other:#9aa5a0;
+--bar-profit:#0d6e5f;
+--radius:14px;
+--shadow:0 1px 3px rgba(20,40,32,.08),0 8px 24px rgba(20,40,32,.06);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#101312;
+--card:#1a1e1c;
+--card-2:#222825;
+--ink:#edf1ee;
+--ink-2:#b3beb7;
+--ink-3:#84928a;
+--line:#2e3531;
+--teal:#3ec2ab;
+--teal-dark:#3ec2ab;
+--teal-soft:#17332d;
+--orange:#ff8a5c;
+--orange-soft:#3a241b;
+--red:#ff7a7a;
+--red-soft:#3a1f1f;
+--green:#5fce8a;
+--green-soft:#1c3325;
+--amber:#f2c14e;
+--amber-soft:#38300f;
+--bar-profit:#3ec2ab;
+--shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+margin:0;background:var(--bg);color:var(--ink);
+font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+font-size:16px;line-height:1.55;
+}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;line-height:1.25;margin:6px 0 8px;letter-spacing:.01em}
+.lede{color:var(--ink-2);margin:0 0 6px;max-width:42em}
+.lede strong{color:var(--ink)}
+.formula-line{
+display:inline-block;background:var(--teal-soft);color:var(--teal-dark);
+font-weight:700;border-radius:8px;padding:6px 12px;margin:8px 0 18px;font-size:15px;
+}
+.layout{display:grid;grid-template-columns:1.02fr.98fr;gap:18px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:1fr} h1{font-size:24px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card h2{font-size:17px;margin:0 0 4px}
+.card.sub{color:var(--ink-3);font-size:13.5px;margin:0 0 14px}
+/* form */
+.field{margin-bottom:14px}
+.field label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:15px;margin-bottom:6px;gap:8px}
+.field label.calc{font-weight:400;color:var(--ink-3);font-size:13px;text-align:right}
+.field label.calc b{color:var(--teal-dark);font-weight:700}
+.input-row{display:flex;align-items:stretch;gap:0}
+.input-row input{
+flex:1;min-width:0;height:48px;padding:10px 12px;font-size:17px;color:var(--ink);
+background:var(--card);border:1.5px solid var(--line);border-radius:10px;outline:none;
+font-variant-numeric:tabular-nums;
+}
+.input-row input:focus{border-color:var(--teal)}
+.input-row.unit{
+display:flex;align-items:center;padding:0 4px 0 10px;color:var(--ink-3);font-size:14px;white-space:nowrap;
+}
+.hint{color:var(--ink-3);font-size:13px;margin-top:5px}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{
+min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--line);
+background:var(--card);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;
+}
+button:active{transform:translateY(1px)}
+button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+@media (prefers-color-scheme: dark){ button.primary{color:#0b1512}}
+/* result */
+.result-card{position:sticky;top:14px}
+@media (max-width:820px){.result-card{position:static}}
+.roi-label{color:var(--ink-2);font-size:14px;font-weight:600}
+.roi-big{font-size:64px;line-height:1.05;font-weight:800;color:var(--teal-dark);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.roi-big.bad{color:var(--red)}
+.roi-note{color:var(--ink-2);font-size:14.5px;margin:4px 0 0}
+.verdict{display:inline-block;border-radius:999px;padding:5px 13px;font-weight:700;font-size:14px;margin-top:10px}
+.verdict.ok{background:var(--green-soft);color:var(--green)}
+.verdict.warn{background:var(--amber-soft);color:var(--amber)}
+.verdict.bad{background:var(--red-soft);color:var(--red)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.stat{background:var(--card-2);border-radius:10px;padding:12px 14px}
+.stat.k{color:var(--ink-2);font-size:13px}
+.stat.v{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat.v.neg{color:var(--red)}
+.breakdown{margin-top:20px}
+.breakdown h3,.steps h3{font-size:15px;margin:0 0 10px}
+.bar{display:flex;height:18px;border-radius:6px;overflow:hidden;background:var(--card-2);margin-bottom:12px}
+.bar span{display:block;height:100%;min-width:0;transition:width.25s ease}
+.s-cost{background:var(--bar-cost)}.s-freight{background:var(--bar-freight)}
+.s-fee{background:var(--bar-fee)}.s-return{background:var(--bar-return)}
+.s-other{background:var(--bar-other)}.s-profit{background:var(--bar-profit)}
+table{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+table td,table th{padding:7px 2px;border-bottom:1px solid var(--line);text-align:right}
+table td:first-child,table th:first-child{text-align:left}
+table tr.total td{font-weight:800;border-bottom:none;border-top:2px solid var(--line)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.steps{margin-top:20px;background:var(--card-2);border-radius:10px;padding:14px 16px;font-size:14.5px}
+.steps p{margin:5px 0;color:var(--ink-2)}
+.steps p b{color:var(--ink)}
+.steps.mono{font-variant-numeric:tabular-nums;word-break:break-all}
+/* lower tools */
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+@media (max-width:820px){.tools{grid-template-columns:1fr}}
+.tool-out{margin-top:14px;border-radius:10px;padding:13px 15px;font-size:15px;display:none}
+.tool-out.show{display:block}
+.tool-out.ok{background:var(--green-soft);color:var(--green)}
+.tool-out.bad{background:var(--red-soft);color:var(--red)}
+.tool-out.warn{background:var(--amber-soft);color:var(--amber)}
+.tool-out b{font-size:17px}
+.howto{margin-top:18px}
+.howto h2{font-size:17px;margin:0 0 10px}
+.howto ul{margin:0;padding-left:20px;color:var(--ink-2)}
+.howto li{margin-bottom:7px}
+.howto li b{color:var(--ink)}
+.foot{color:var(--ink-3);font-size:13px;margin-top:22px;line-height:1.7}
+.copied{color:var(--green);font-size:14px;font-weight:600;align-self:center;display:none}
+.copied.show{display:inline}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>保本 ROI 计算器</h1>
+<p class="lede">填下面 7 个数，马上算出<strong>广告投到多少才不亏</strong>。公式写死在页面里算，填多少出多少，不会算错。改任何一个数，结果立刻跟着变，不用点计算。</p>
+<div class="formula-line">保本 ROI ＝ 1 ÷ 毛利率　·　毛利率 ＝（售价 − 全部成本）÷ 售价</div>
+
+<div class="layout">
+<!-- 输入 -->
+<section class="card" aria-label="输入成本">
+<h2>① 填你的数（按一单算）</h2>
+<p class="sub">不知道退货损耗的，先按同行平均估一个，算完再微调。</p>
+
+<div class="field">
+<label for="price">售价 <span class="calc">顾客实付的单价</span></label>
+<div class="input-row"><input id="price" type="number" inputmode="decimal" min="0" step="0.01" value="100"><span class="unit">元</span></div>
+</div>
+
+<div class="field">
+<label for="cost">商品成本 <span class="calc">进货 / 生产成本</span></label>
+<div class="input-row"><input id="cost" type="number" inputmode="decimal" min="0" step="0.01" value="60"><span class="unit">元</span></div>
+</div>
+
+<div class="field">
+<label for="freight">运费 <span class="calc">发货快递费</span></label>
+<div class="input-row"><input id="freight" type="number" inputmode="decimal" min="0" step="0.01" value="5"><span class="unit">元</span></div>
+</div>
+
+<div class="field">
+<label for="feeRate">平台扣点 <span class="calc">扣点金额 <b id="feeAmt">¥5.00</b></span></label>
+<div class="input-row"><input id="feeRate" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="5"><span class="unit">%（按售价扣）</span></div>
+<p class="hint">天猫 / 抖音 / 拼多多后台里看你类目的扣点比例，填百分比。</p>
+</div>
+
+<div class="field">
+<label for="returnRate">退货率 <span class="calc">预期损耗 <b id="returnAmt">¥5.00</b> / 单</span></label>
+<div class="input-row"><input id="returnRate" type="number" inputmode="decimal" min="0" max="100" step="0.1" value="20"><span class="unit">%</span></div>
+</div>
+
+<div class="field">
+<label for="returnLoss">单次退货损失 <span class="calc">退一次亏多少</span></label>
+<div class="input-row"><input id="returnLoss" type="number" inputmode="decimal" min="0" step="0.01" value="25"><span class="unit">元</span></div>
+<p class="hint">来回运费 ＋ 货损 / 重新包装。页面按「退货率 × 单次损失」摊到每一单上。</p>
+</div>
+
+<div class="field">
+<label for="other">其他费用 <span class="calc">包装、人工等</span></label>
+<div class="input-row"><input id="other" type="number" inputmode="decimal" min="0" step="0.01" value="0"><span class="unit">元</span></div>
+</div>
+
+<div class="btn-row">
+<button type="button" id="btnExample">填入示例</button>
+<button type="button" id="btnReset">清空重填</button>
+</div>
+</section>
+
+<!-- 结果 -->
+<section class="card result-card" aria-label="计算结果" aria-live="polite">
+<div class="roi-label">保本 ROI（投产比低于这个数就亏）</div>
+<div class="roi-big" id="roiBig">4.00</div>
+<p class="roi-note" id="roiNote">广告每投 1 元，至少要卖回 4.00 元才不亏。</p>
+<span class="verdict ok" id="verdict">能做：留给广告的空间够</span>
+
+<div class="stat-grid">
+<div class="stat"><div class="k">单笔毛利（扣广告前）</div><div class="v" id="statProfit">¥25.00</div></div>
+<div class="stat"><div class="k">毛利率</div><div class="v" id="statMargin">25.0%</div></div>
+<div class="stat"><div class="k">每单最多能花的广告费</div><div class="v" id="statMaxAd">¥25.00</div></div>
+<div class="stat"><div class="k">一单总成本（不含广告）</div><div class="v" id="statTotalCost">¥75.00</div></div>
+</div>
+
+<div class="breakdown">
+<h3>一单的钱花在哪了</h3>
+<div class="bar" id="bar" aria-hidden="true">
+<span class="s-cost" id="bCost"></span><span class="s-freight" id="bFreight"></span><span class="s-fee" id="bFee"></span><span class="s-return" id="bReturn"></span><span class="s-other" id="bOther"></span><span class="s-profit" id="bProfit"></span>
+</div>
+<table>
+<tr><td><span class="dot" style="background:var(--bar-cost)"></span>商品成本</td><td id="tCost">¥60.00</td><td id="tCostPct">60.0%</td></tr>
+<tr><td><span class="dot" style="background:var(--bar-freight)"></span>运费</td><td id="tFreight">¥5.00</td><td id="tFreightPct">5.0%</td></tr>
+<tr><td><span class="dot" style="background:var(--bar-fee)"></span>平台扣点</td><td id="tFee">¥5.00</td><td id="tFeePct">5.0%</td></tr>
+<tr><td><span class="dot" style="background:var(--bar-return)"></span>退货损耗（均摊）</td><td id="tReturn">¥5.00</td><td id="tReturnPct">5.0%</td></tr>
+<tr><td><span class="dot" style="background:var(--bar-other)"></span>其他费用</td><td id="tOther">¥0.00</td><td id="tOtherPct">0.0%</td></tr>
+<tr><td><span class="dot" style="background:var(--bar-profit)"></span>毛利（能拿去投广告）</td><td id="tProfit">¥25.00</td><td id="tProfitPct">25.0%</td></tr>
+<tr class="total"><td>售价</td><td id="tPrice">¥100.00</td><td>100%</td></tr>
+</table>
+</div>
+
+<div class="steps">
+<h3>怎么算出来的（固定三步）</h3>
+<p class="mono" id="step1">1. 毛利 ＝ 100 − 60 − 5 − 5 − 5 − 0 ＝ <b>¥25.00</b></p>
+<p class="mono" id="step2">2. 毛利率 ＝ 25 ÷ 100 ＝ <b>25.0%</b></p>
+<p class="mono" id="step3">3. 保本 ROI ＝ 1 ÷ 25.0% ＝ <b>4.00</b></p>
+</div>
+
+<div class="btn-row">
+<button type="button" class="primary" id="btnCopy">复制结果</button>
+<span class="copied" id="copiedTip">已复制，去发给合伙人 / 运营吧</span>
+</div>
+</section>
+</div>
+
+<!-- 两个小工具 -->
+<div class="tools">
+<section class="card" aria-label="实际ROI判断">
+<h2>② 你现在的投放，赚钱还是亏钱？</h2>
+<p class="sub">把千川 / 直通车后台显示的 ROI 填进来，直接对保本线。</p>
+<div class="field" style="margin-bottom:0">
+<label for="actualRoi">你现在的 ROI</label>
+<div class="input-row"><input id="actualRoi" type="number" inputmode="decimal" min="0" step="0.01" placeholder="例如 2.8"><span class="unit"></span></div>
+</div>
+<div class="tool-out" id="actualOut"></div>
+</section>
+
+<section class="card" aria-label="目标利润ROI">
+<h2>③ 想留住利润，ROI 要做到多少？</h2>
+<p class="sub">保本 ROI 是不赚不亏；想真正落袋利润，目标要定得更高。</p>
+<div class="field" style="margin-bottom:0">
+<label for="targetMargin">想留的净利润率</label>
+<div class="input-row"><input id="targetMargin" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="10"><span class="unit">%（占售价）</span></div>
+</div>
+<div class="tool-out show" id="targetOut"></div>
+</section>
+</div>
+
+<section class="card howto">
+<h2>结果怎么看</h2>
+<ul>
+<li><b>实际 ROI ＞ 保本 ROI：</b>赚钱。比如保本 4.0、实际跑到 5.0，每单广告后还剩利润。</li>
+<li><b>实际 ROI ＝ 保本 ROI：</b>不赚不亏，白忙活，只剩个流水。</li>
+<li><b>实际 ROI ＜ 保本 ROI：</b>亏钱。跑得越多亏得越多，先停下来查成本或提价，别硬撑量。</li>
+<li><b>毛利是负数 / 毛利率 ≤ 0：</b>不投广告都亏，这单生意本身不成立——先降成本或涨价，算出正毛利再谈投放。</li>
+<li><b>保本 ROI 高得离谱（比如 ＞ 8）：</b>毛利太薄，广告稍微贵一点就亏，这类品更适合靠自然流量 / 直播，不适合硬投付费。</li>
+</ul>
+</section>
+
+<p class="foot">
+口径说明：毛利 ＝ 售价 − 商品成本 − 运费 − 平台扣点 − 退货损耗 − 其他费用，广告费不算在成本里，它正是要拿毛利去覆盖的那一项，所以「每单最多能花的广告费 ＝ 毛利」。退货损耗按预期均摊：退货率 × 单次退货损失。不同平台对 ROI 的统计口径（支付 / 成交、是否含退款）略有差别，对比时以后台同一口径为准。
+</p>
+</main>
+
+<script>
+(function(){
+"use strict";
+function $(id){ return document.getElementById(id);}
+function num(id){
+var v = parseFloat($(id).value);
+return (isFinite(v) && v > 0)? v: 0;
+}
+function money(v){ return "¥" + v.toFixed(2);}
+function pct(v){ return (v*100).toFixed(1) + "%";}
+function roiFmt(v){ return v.toFixed(2);}
+
+var last = null; // 最近一次计算结果，供其他工具和复制用
+
+function calc(){
+var price = num("price");
+var cost = num("cost");
+var freight = num("freight");
+var feeRate = Math.min(num("feeRate"), 100) / 100;
+var returnRate = Math.min(num("returnRate"), 100) / 100;
+var returnLoss = num("returnLoss");
+var other = num("other");
+
+var feeAmt = price * feeRate;
+var returnAmt = returnRate * returnLoss;
+var totalCost = cost + freight + feeAmt + returnAmt + other;
+var profit = price - totalCost;
+var margin = price > 0? profit / price: 0;
+var breakeven = margin > 0? 1 / margin: Infinity;
+
+last = { price:price, cost:cost, freight:freight, feeAmt:feeAmt, returnAmt:returnAmt,
+other:other, totalCost:totalCost, profit:profit, margin:margin, breakeven:breakeven};
+
+// 输入区联动金额
+$("feeAmt").textContent = money(feeAmt);
+$("returnAmt").textContent = money(returnAmt);
+
+// 主结果
+var roiBig = $("roiBig"), roiNote = $("roiNote"), verdict = $("verdict");
+if (price <= 0){
+roiBig.textContent = "—"; roiBig.className = "roi-big";
+roiNote.textContent = "先把售价填上，才能算。";
+verdict.textContent = "等你填售价"; verdict.className = "verdict warn";
+} else if (margin <= 0){
+roiBig.textContent = "无法保本"; roiBig.className = "roi-big bad";
+roiBig.style.fontSize = "44px";
+roiNote.textContent = "毛利是负的：不投一分钱广告都在亏。先降成本或涨价。";
+verdict.textContent = "先别投：卖一单亏一单"; verdict.className = "verdict bad";
+} else {
+roiBig.textContent = roiFmt(breakeven); roiBig.className = "roi-big";
+roiBig.style.fontSize = "";
+roiNote.textContent = "广告每投 1 元，至少要卖回 " + roiFmt(breakeven) + " 元才不亏。";
+if (breakeven <= 3){ verdict.textContent = "能做：留给广告的空间够"; verdict.className = "verdict ok";}
+else if (breakeven <= 5){ verdict.textContent = "能做，但要盯紧投放别超线"; verdict.className = "verdict warn";}
+else { verdict.textContent = "毛利偏薄：保本线高，投放很难打正"; verdict.className = "verdict warn";}
+}
+
+$("statProfit").textContent = money(profit);
+$("statProfit").className = "v" + (profit < 0? " neg": "");
+$("statMargin").textContent = price > 0? pct(margin): "—";
+$("statMaxAd").textContent = profit > 0? money(profit): "¥0.00";
+$("statTotalCost").textContent = money(totalCost);
+
+// 明细表
+function row(idAmt, idPct, v){
+$(idAmt).textContent = money(v);
+$(idPct).textContent = price > 0? (v/price*100).toFixed(1) + "%": "—";
+}
+row("tCost","tCostPct",cost); row("tFreight","tFreightPct",freight);
+row("tFee","tFeePct",feeAmt); row("tReturn","tReturnPct",returnAmt);
+row("tOther","tOtherPct",other); row("tProfit","tProfitPct",profit);
+$("tPrice").textContent = money(price);
+
+// 堆叠条（按占售价比例，负毛利时利润段为 0）
+function w(id, v){ $(id).style.width = (price > 0? Math.max(0, v/price*100): 0) + "%";}
+w("bCost",cost); w("bFreight",freight); w("bFee",feeAmt);
+w("bReturn",returnAmt); w("bOther",other); w("bProfit",Math.max(0,profit));
+
+// 三步公式
+$("step1").innerHTML = "1. 毛利 ＝ " + trim(price) + " − " + trim(cost) + " − " + trim(freight) + " − " + trim(feeAmt) + " − " + trim(returnAmt) + " − " + trim(other) + " ＝ <b>" + money(profit) + "</b>";
+$("step2").innerHTML = "2. 毛利率 ＝ " + trim(profit) + " ÷ " + trim(price) + " ＝ <b>" + (price>0? pct(margin): "—") + "</b>";
+$("step3").innerHTML = margin > 0
+? "3. 保本 ROI ＝ 1 ÷ " + pct(margin) + " ＝ <b>" + roiFmt(breakeven) + "</b>"
+: "3. 毛利率 ≤ 0，除不出保本 ROI —— <b>先把毛利做正</b>";
+
+calcActual();
+calcTarget();
+}
+function trim(v){ return (Math.round(v*100)/100).toString();}
+
+function calcActual(){
+var out = $("actualOut");
+var raw = $("actualRoi").value;
+var r = parseFloat(raw);
+if (!last || raw === "" ||!isFinite(r) || r <= 0){ out.className = "tool-out"; out.innerHTML = ""; return;}
+if (last.margin <= 0 || last.price <= 0){
+out.className = "tool-out show bad";
+out.innerHTML = "你现在毛利是负的，<b>任何 ROI 都是亏</b>，先把上面的成本算正再看投放。";
+return;
+}
+var adPerOrder = last.price / r; // 每单分摊的广告费
+var net = last.profit - adPerOrder; // 每单净利
+var diff = r - last.breakeven;
+out.className = "tool-out show " + (net > 0? "ok": (Math.abs(net) < 0.005? "warn": "bad"));
+if (net > 0){
+out.innerHTML = "<b>赚钱。</b>你的 ROI " + roiFmt(r) + " 高于保本线 " + roiFmt(last.breakeven) + "，每单广告费约 " + money(adPerOrder) + "，扣完还剩 <b>" + money(net) + "</b>。";
+} else if (Math.abs(net) < 0.005){
+out.innerHTML = "<b>刚好保本。</b>ROI " + roiFmt(r) + " 正压在保本线上，不赚不亏。";
+} else {
+out.innerHTML = "<b>亏钱。</b>你的 ROI " + roiFmt(r) + " 低于保本线 " + roiFmt(last.breakeven) + "（差 " + roiFmt(Math.abs(diff)) + "），每单广告费约 " + money(adPerOrder) + "，每卖一单亏 <b>" + money(Math.abs(net)) + "</b>。";
+}
+}
+
+function calcTarget(){
+var out = $("targetOut");
+var t = Math.min(num("targetMargin"), 100) / 100;
+if (!last || last.price <= 0){ out.className = "tool-out show warn"; out.innerHTML = "先填好售价和成本，这里自动算。"; return;}
+if (last.margin <= 0){ out.className = "tool-out show bad"; out.innerHTML = "毛利是负的，留利润无从谈起，先把毛利做正。"; return;}
+if (t >= last.margin){
+out.className = "tool-out show bad";
+out.innerHTML = "做不到：你想留的 " + pct(t) + " 已经 ≥ 毛利率 " + pct(last.margin) + "，等于广告一分钱都不能花。先提毛利或调低目标。";
+return;
+}
+var targetRoi = 1 / (last.margin - t);
+out.className = "tool-out show ok";
+out.innerHTML = "想留住 <b>" + pct(t) + "</b> 净利润，投放 ROI 至少要做到 <b>" + roiFmt(targetRoi) + "</b>（保本线是 " + roiFmt(last.breakeven) + "，这是赚钱线）。";
+}
+
+// 复制结果
+$("btnCopy").addEventListener("click", function(){
+if (!last) return;
+var text;
+if (last.margin > 0){
+text = "售价 " + money(last.price) + "｜成本 " + money(last.cost) +
+"｜运费 " + money(last.freight) + "｜平台扣点 " + money(last.feeAmt) +
+"｜退货损耗 " + money(last.returnAmt) + "｜其他 " + money(last.other) +
+"\n毛利 " + money(last.profit) + "，毛利率 " + pct(last.margin) +
+" → 保本 ROI ＝ " + roiFmt(last.breakeven) + "，低于这个投产比就亏。";
+} else {
+text = "售价 " + money(last.price) + "，总成本 " + money(last.totalCost) +
+"，毛利 " + money(last.profit) + " —— 毛利是负的，无法保本，先降成本或涨价。";
+}
+function done(){ var tip = $("copiedTip"); tip.classList.add("show"); setTimeout(function(){ tip.classList.remove("show");}, 2600);}
+if (navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done, function(){ fallback();});
+} else { fallback();}
+function fallback(){
+var ta = document.createElement("textarea");
+ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta); ta.select();
+try { document.execCommand("copy"); done();} catch(e){}
+document.body.removeChild(ta);
+}
+});
+
+$("btnExample").addEventListener("click", function(){
+$("price").value = 100; $("cost").value = 60; $("freight").value = 5;
+$("feeRate").value = 5; $("returnRate").value = 20; $("returnLoss").value = 25; $("other").value = 0;
+calc();
+});
+$("btnReset").addEventListener("click", function(){
+["price","cost","freight","feeRate","returnRate","returnLoss","other","actualRoi"].forEach(function(id){ $(id).value = "";});
+$("targetMargin").value = 10;
+calc();
+});
+
+["price","cost","freight","feeRate","returnRate","returnLoss","other"].forEach(function(id){
+$(id).addEventListener("input", calc);
+});
+$("actualRoi").addEventListener("input", calcActual);
+$("targetMargin").addEventListener("input", calcTarget);
+
+calc();
+})();
+</script>
+</body>
+</html>
